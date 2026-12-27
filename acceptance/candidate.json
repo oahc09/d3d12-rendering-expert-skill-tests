@@ -1,0 +1,7 @@
+{
+  "repo": "oahc09/d3d12-rendering-expert-skill",
+  "commit": "b4d625324358bf4befbda6e53c466c6e12c13e11",
+  "portable": "python tests/accept.py PATH_TO_CANDIDATE",
+  "hardware": "BLOCKED_WINDOWS_REQUIRED",
+  "blind": "NOT_RUN"
+}
