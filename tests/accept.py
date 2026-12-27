@@ -32,6 +32,21 @@ class Acceptance(unittest.TestCase):
         self.assertTrue(r["source"].endswith("#L"+str(r["line"])))
         self.assertEqual(r["runtimeSupport"],"NOT_TESTED")
         self.assertEqual(cli("api","ID3D12SomethingImaginary")["status"],"UNKNOWN")
+    def test_async_bloom_ordering(self):
+        import tempfile
+        trace=json.loads((Path(__file__).resolve().parents[1]/"fixtures/bloom.json").read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            pth=Path(tmp)/"trace.json"
+            def run(ev):
+                pth.write_text(json.dumps({"schema":1,"events":ev}))
+                return cli("analyze-state",str(pth))
+            ev=trace["events"]
+            self.assertEqual(run(ev)["status"],"ORDERED")
+            self.assertEqual(run([e for e in ev if e["id"]!="cw"])["hazards"][0]["events"],["draw","filter"])
+            self.assertEqual(run([e for e in ev if e["id"]!="dw"])["hazards"][0]["events"],["bloom","compose"])
+            self.assertEqual(run([dict(e,fence="another") if e["id"]=="cw" else e for e in ev])["status"],"UNKNOWN")
+            self.assertEqual(run([dict(e,mode="read") if e["op"]=="access" else e for e in ev if e["op"]!="wait"])["hazards"],[])
+            self.assertEqual(run([dict(id="w",op="wait",queue="direct",fence="f",value=1),dict(id="s",op="signal",queue="direct",fence="f",value=1)])["status"],"CYCLE")
     def test_doctor(self):
         r=cli("doctor")
         self.assertEqual(r["hardware"],"NOT_RUN")
