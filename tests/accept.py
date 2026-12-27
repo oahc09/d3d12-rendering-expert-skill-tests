@@ -56,6 +56,15 @@ class Acceptance(unittest.TestCase):
             f.write_text("D3D12_MESSAGE_ID_COMMAND_ALLOCATOR_SYNC\n"*2+"D3D12_MESSAGE_ID_NOT_REAL")
             r=cli("diagnose",str(f)); self.assertEqual(r["rootCause"],"UNKNOWN")
             self.assertEqual([(v["count"],v["value"]) for v in r["messages"]],[(2,552),(1,None)])
+    def test_shader_cache_inputs(self):
+        import shutil,tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            dst=Path(tmp)/"s";shutil.copytree(Path(__file__).resolve().parents[1]/"runtime/shaders",dst)
+            def get():return cli("shader-key",str(dst/"build.json"))
+            initial=get()["key"]
+            inc=dst/"common.hlsli";inc.write_text(inc.read_text()+"// changed include")
+            changed=get()["key"];self.assertNotEqual(initial,changed)
+            spec=dst/"build.json";raw=json.loads(spec.read_text());raw["defines"]=["MODE=1"];spec.write_text(json.dumps(raw));self.assertNotEqual(changed,get()["key"])
     def test_doctor(self):
         r=cli("doctor")
         self.assertEqual(r["hardware"],"NOT_RUN")

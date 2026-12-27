@@ -1,0 +1,10 @@
+{
+  "source": "triangle.hlsl",
+  "entry": "psMain",
+  "target": "ps_6_0",
+  "compiler": "microsoft/dxc-v1.8.2407",
+  "defines": [],
+  "options": [
+    "-Ges"
+  ]
+}
