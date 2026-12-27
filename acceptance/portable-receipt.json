@@ -6,10 +6,10 @@
     "WARP": "NOT_RUN",
     "physicalGPU": "NOT_RUN"
   },
-  "source": "3c460dfcb5d9f213bea44532188170c77dc2c8ab",
+  "source": "21c3b3a21dfa3ac5ecb4670bf23875bdc678c52a",
   "cliSuite": {
     "entry": "python tests/accept.py <candidate>",
-    "passed": 11,
+    "passed": 14,
     "failed": 0
   },
   "headers": {
@@ -34,5 +34,23 @@
     },
     "missingEntryRejected": true,
     "gpu": "NOT_RUN"
+  },
+  "crossBuild": {
+    "tool": "llvm-mingw-20250114-ucrt-ubuntu-20.04-x86_64",
+    "compiler": "Clang 19.1.7",
+    "toolArchiveSha256": "a16f52dee819797248e6c7d63b8b1e50a92119f45767ecd8e9633d1733b896e2",
+    "entry": "python tests/cross_build.py --cxx x86_64-w64-mingw32-clang++",
+    "format": "PE32+ x64",
+    "queue_probe": [
+      "d3d12.dll",
+      "dxgi.dll"
+    ],
+    "window_clear": [
+      "d3d12.dll",
+      "dxgi.dll",
+      "user32.dll"
+    ],
+    "executed": false,
+    "MSVC": "NOT_RUN"
   }
 }

@@ -3,6 +3,7 @@
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <wrl/client.h>
+#include "capabilities.h"
 #include <iostream>
 #include <string>
 using Microsoft::WRL::ComPtr;
@@ -20,8 +21,8 @@ public:
     UniqueEvent& operator=(const UniqueEvent&) = delete;
 };
 int wmain(int argc,wchar_t** argv) {
-    bool warp=argc==2 && std::wstring(argv[1])==L"--warp";
-    if(argc!=1 && !warp) {std::cerr<<"usage: d3d12_queue_probe [--warp]\n";return 2;}
+    bool warp=false,profile=false;
+    for(int i=1;i<argc;++i) {std::wstring arg(argv[i]);if(arg==L"--warp")warp=true;else if(arg==L"--profile")profile=true;else return 2;}
     ComPtr<IDXGIFactory4> factory;
     if(!checked(CreateDXGIFactory1(IID_PPV_ARGS(&factory)),"CreateDXGIFactory1")) return 1;
     ComPtr<IDXGIAdapter1> adapter;
@@ -41,6 +42,7 @@ int wmain(int argc,wchar_t** argv) {
         }
         if(!device) {std::cerr<<"BLOCKED: no compatible non-software adapter; no automatic WARP fallback\n";return 3;}
     }
+    if(profile){printCapabilities(device.Get(),warp);return 0;}
     D3D12_COMMAND_QUEUE_DESC qd{};qd.Type=D3D12_COMMAND_LIST_TYPE_DIRECT;
     ComPtr<ID3D12CommandQueue> queue;ComPtr<ID3D12CommandAllocator> allocator;
     ComPtr<ID3D12GraphicsCommandList> list;ComPtr<ID3D12Fence> fence;

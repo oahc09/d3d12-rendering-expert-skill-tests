@@ -78,6 +78,33 @@ class Acceptance(unittest.TestCase):
             self.assertIn("official messages",invalid())
             f=dest/"references/00_expert_entry/index.md";f.write_text(f.read_text(encoding="utf-8").replace('id="concept"','id="orphaned"'),encoding="utf-8")
             self.assertIn("anchor",invalid())
+    def test_advisor_capability_not_speed(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"profile.json"
+            for response,expected in [({"hresult":"S_OK","available":True},"SUPPORTED"),({"hresult":"S_OK","available":False},"UNSUPPORTED"),({"hresult":"E_INVALIDARG","available":True},"UNKNOWN")]:
+                p.write_text(json.dumps({"backend":"warp","features":{"EnhancedBarriers":dict(response,field="EnhancedBarriersSupported",query="D3D12_FEATURE_D3D12_OPTIONS12")}}))
+                r=cli("advise",str(p));row=next(x for x in r["features"] if x["feature"]=="EnhancedBarriers")
+                self.assertEqual(row["capability"],expected);self.assertEqual(row["speedup"],"NOT_MEASURED");self.assertFalse(r["claimedHardwareBackend"])
+    def test_comparison_refuses_mixed_conditions(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"pairs.json";rec=dict(scene="demo",resolution="64x64",adapterClass="synthetic",driver="fixture",runtime="fixture",buildMode="release",quality="fixed",clockDomain="gfx",queue="direct",sampleMethod="fixture",gpuMs=[2]*5)
+            pairs=[dict(order=("AB","BA")[i%2],visualParity=True,gbv=False,baseline=dict(rec),candidate=dict(rec,gpuMs=[1]*5)) for i in range(6)]
+            def run():p.write_text(json.dumps({"pairs":pairs}));return cli("compare-perf",str(p))
+            self.assertEqual(run()["medianPairedRatio"],0.5)
+            pairs[2]["candidate"]["resolution"]="32x32";self.assertEqual(run()["status"],"INCOMPARABLE")
+            pairs[2]["candidate"]["resolution"]="64x64";pairs[2]["gbv"]=True;self.assertEqual(run()["status"],"INCOMPARABLE")
+    def test_resource_planning(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"doc.json"
+            def run(cmd,doc):path.write_text(json.dumps(doc));return cli(cmd,str(path))
+            doc=dict(imports=["tri"],outputs=["frame"],passes=[dict(id="tone",queue="direct",reads=["bloom"],writes=["frame"]),dict(id="blur",queue="compute",reads=["tri"],writes=["bloom"]),dict(id="unused",queue="direct",writes=["unused@1"])])
+            r=run("render-graph",doc);self.assertEqual(r["passes"],["blur","tone"]);self.assertEqual(r["culled"],["unused"]);self.assertEqual(r["queueHandoffs"],[dict(resource="bloom",to="tone",**{"from":"blur"})])
+            doc["passes"][1]["reads"]=["frame"];r=run("render-graph",doc);self.assertEqual(r["status"],"CYCLE");self.assertEqual(r["path"][0],r["path"][-1])
+            for completed,want in [({"direct":3},"UNKNOWN"),({"direct":3,"async":1},"WAIT"),({"direct":3,"async":2},"RETIRED")]:
+                self.assertEqual(run("lifetime",dict(resource="glow@2",lastUses={"direct":3,"async":2},completed=completed))["status"],want)
     def test_doctor(self):
         r=cli("doctor")
         self.assertEqual(r["hardware"],"NOT_RUN")
