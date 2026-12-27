@@ -105,6 +105,28 @@ class Acceptance(unittest.TestCase):
             doc["passes"][1]["reads"]=["frame"];r=run("render-graph",doc);self.assertEqual(r["status"],"CYCLE");self.assertEqual(r["path"][0],r["path"][-1])
             for completed,want in [({"direct":3},"UNKNOWN"),({"direct":3,"async":1},"WAIT"),({"direct":3,"async":2},"RETIRED")]:
                 self.assertEqual(run("lifetime",dict(resource="glow@2",lastUses={"direct":3,"async":2},completed=completed))["status"],want)
+    def test_upstream_studies(self):
+        for k in ["mini","memory","nvrhi","diligent","forge","wicked"]:
+            r=cli("study",k)
+            self.assertEqual(r["status"],"SOURCE_LOCATED")
+            self.assertIn("/"+r["commit"]+"/",r["url"])
+            self.assertIn(r["url"],(root/r["guide"]).read_text(encoding="utf-8"))
+            self.assertLess(r["first"],r["last"]);self.assertEqual(len(r["license"]["blob"]),40)
+    def test_explicit_barriers(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"trace.json"
+            b={"resource":"scene","subresource":0}
+            for model,a,z in [("legacy","RENDER_TARGET","PIXEL_SHADER_RESOURCE"),("enhanced",{"access":"RENDER_TARGET","layout":"RENDER_TARGET","sync":"RENDER_TARGET"},{"access":"SHADER_RESOURCE","layout":"SHADER_RESOURCE","sync":"PIXEL_SHADING"})]:
+                start=dict(b,op="begin",id="begin",before=a,after=z);end=dict(start,op="end",id="end");use=dict(b,op="use",id="read",state=z)
+                def run(seq):
+                    path.write_text(json.dumps({"model":model,"initial":[dict(b,state=a)],"events":seq}));return cli("trace-barriers",str(path))["status"]
+                if model=="legacy":
+                    self.assertEqual(run([start,end,use]),"CONSISTENT");self.assertEqual(run([start,use]),"ISSUES");self.assertEqual(run([end]),"ISSUES")
+                else:
+                    self.assertEqual(run([dict(start,op="transition"),dict(use,state=dict(z,sync="COMPUTE_SHADING"))]),"CONSISTENT")
+                    self.assertEqual(run([end]),"UNKNOWN")
+                self.assertEqual(run([dict(use,subresource=1)]),"UNKNOWN")
     def test_doctor(self):
         r=cli("doctor")
         self.assertEqual(r["hardware"],"NOT_RUN")
