@@ -7,3 +7,8 @@ add_executable(d3d12_queue_probe runtime/queue_probe.cpp)
 target_compile_features(d3d12_queue_probe PRIVATE cxx_std_17)
 target_compile_definitions(d3d12_queue_probe PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_link_libraries(d3d12_queue_probe PRIVATE d3d12 dxgi)
+
+add_executable(d3d12_window_clear runtime/window_clear.cpp)
+target_compile_features(d3d12_window_clear PRIVATE cxx_std_17)
+target_compile_definitions(d3d12_window_clear PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_libraries(d3d12_window_clear PRIVATE d3d12 dxgi user32)

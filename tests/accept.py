@@ -65,6 +65,19 @@ class Acceptance(unittest.TestCase):
             inc=dst/"common.hlsli";inc.write_text(inc.read_text()+"// changed include")
             changed=get()["key"];self.assertNotEqual(initial,changed)
             spec=dst/"build.json";raw=json.loads(spec.read_text());raw["defines"]=["MODE=1"];spec.write_text(json.dumps(raw));self.assertNotEqual(changed,get()["key"])
+    def test_mutations_fail_validation(self):
+        import shutil,tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            dest=Path(tmp)/"candidate";shutil.copytree(root,dest)
+            def invalid():
+                r=subprocess.run([sys.executable,str(dest/"tools/d3d12.py"),"validate"],capture_output=True,text=True)
+                self.assertNotEqual(r.returncode,0);return json.loads(r.stdout)["errors"]
+            f=dest/"rules/hard-rules.json";r=json.loads(f.read_text());r[0]["source"]="";f.write_text(json.dumps(r))
+            self.assertIn("rule ID/source",invalid())
+            f=dest/"registry/message-ids.json";r=json.loads(f.read_text());r.append(r[0]);f.write_text(json.dumps(r))
+            self.assertIn("official messages",invalid())
+            f=dest/"references/00_expert_entry/index.md";f.write_text(f.read_text(encoding="utf-8").replace('id="concept"','id="orphaned"'),encoding="utf-8")
+            self.assertIn("anchor",invalid())
     def test_doctor(self):
         r=cli("doctor")
         self.assertEqual(r["hardware"],"NOT_RUN")

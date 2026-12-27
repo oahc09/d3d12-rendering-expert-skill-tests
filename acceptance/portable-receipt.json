@@ -6,10 +6,10 @@
     "WARP": "NOT_RUN",
     "physicalGPU": "NOT_RUN"
   },
-  "source": "d1c5b3e07c6d5a297a6dbc8abff690e898b8716e",
+  "source": "3c460dfcb5d9f213bea44532188170c77dc2c8ab",
   "cliSuite": {
     "entry": "python tests/accept.py <candidate>",
-    "passed": 10,
+    "passed": 11,
     "failed": 0
   },
   "headers": {
@@ -22,7 +22,8 @@
     "indexedForwardDeclarations": 74,
     "queriedFeatureFields": 5,
     "shaderModelEnums": 11,
-    "diagnosticIDs": 6
+    "diagnosticIDs": 6,
+    "interfaceInheritance": 74
   },
   "hlsl": {
     "compiler": "libdxcompiler.so: 1.8(dev;4662-416fab6b); libdxil.so: 1.8",
