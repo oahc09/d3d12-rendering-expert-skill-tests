@@ -47,6 +47,15 @@ class Acceptance(unittest.TestCase):
             self.assertEqual(run([dict(e,fence="another") if e["id"]=="cw" else e for e in ev])["status"],"UNKNOWN")
             self.assertEqual(run([dict(e,mode="read") if e["op"]=="access" else e for e in ev if e["op"]!="wait"])["hazards"],[])
             self.assertEqual(run([dict(id="w",op="wait",queue="direct",fence="f",value=1),dict(id="s",op="signal",queue="direct",fence="f",value=1)])["status"],"CYCLE")
+    def test_feature_not_guaranteed(self):
+        r=cli("feature","EnhancedBarriers");self.assertEqual(r["field"],"EnhancedBarriersSupported");self.assertEqual(r["runtimeSupport"],"UNKNOWN")
+    def test_log_count_and_unknown(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            f=Path(tmp)/"messages.txt"
+            f.write_text("D3D12_MESSAGE_ID_COMMAND_ALLOCATOR_SYNC\n"*2+"D3D12_MESSAGE_ID_NOT_REAL")
+            r=cli("diagnose",str(f)); self.assertEqual(r["rootCause"],"UNKNOWN")
+            self.assertEqual([(v["count"],v["value"]) for v in r["messages"]],[(2,552),(1,None)])
     def test_doctor(self):
         r=cli("doctor")
         self.assertEqual(r["hardware"],"NOT_RUN")

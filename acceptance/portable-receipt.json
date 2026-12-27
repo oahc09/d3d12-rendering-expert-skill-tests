@@ -1,0 +1,27 @@
+{
+  "scope": "public CPU-only CLI, not platform acceptance",
+  "python": "3.12.16",
+  "native": {
+    "Windows": "NOT_RUN",
+    "WARP": "NOT_RUN",
+    "physicalGPU": "NOT_RUN"
+  },
+  "source": "b33d06d0c945b4661e7ecb5fc99a8894063e3b21",
+  "cliSuite": {
+    "entry": "python tests/accept.py <candidate>",
+    "passed": 9,
+    "failed": 0
+  },
+  "headers": {
+    "tag": "v1.614.1",
+    "verifiedBlobs": [
+      "6e79c24710ea4fd31e09d2ade347f0073788e5ce",
+      "8d96be6b13589fc0ece930cef9a17d10acfd2a49"
+    ],
+    "mismatched": 0,
+    "indexedForwardDeclarations": 74,
+    "queriedFeatureFields": 5,
+    "shaderModelEnums": 11,
+    "diagnosticIDs": 6
+  }
+}
