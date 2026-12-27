@@ -1,0 +1,56 @@
+{
+  "scope": "public CPU-only CLI, not platform acceptance",
+  "python": "3.12.16",
+  "native": {
+    "Windows": "NOT_RUN",
+    "WARP": "NOT_RUN",
+    "physicalGPU": "NOT_RUN"
+  },
+  "source": "73977bdf611029f7791d47341f32e02da3da58a3",
+  "cliSuite": {
+    "entry": "python tests/accept.py <candidate>",
+    "passed": 16,
+    "failed": 0
+  },
+  "headers": {
+    "tag": "v1.614.1",
+    "verifiedBlobs": [
+      "6e79c24710ea4fd31e09d2ade347f0073788e5ce",
+      "8d96be6b13589fc0ece930cef9a17d10acfd2a49"
+    ],
+    "mismatched": 0,
+    "indexedForwardDeclarations": 74,
+    "queriedFeatureFields": 5,
+    "shaderModelEnums": 11,
+    "diagnosticIDs": 6,
+    "interfaceInheritance": 74
+  },
+  "hlsl": {
+    "compiler": "libdxcompiler.so: 1.8(dev;4662-416fab6b); libdxil.so: 1.8",
+    "dxilSha256": {
+      "vs": "51b6a4edd95002be1313c2848ae27895a8f9442778baa3bd8b6137988c01c94f",
+      "ps": "574c0a09414682854b9e74711088f03bf8badc35b0dfd61607e1f01265b990bc",
+      "cs": "8eb80bb0e61fe56a7f4c1cf57f9c01c8e418a4977cd2636dfc55b08dbd496bda"
+    },
+    "missingEntryRejected": true,
+    "gpu": "NOT_RUN"
+  },
+  "crossBuild": {
+    "tool": "llvm-mingw-20250114-ucrt-ubuntu-20.04-x86_64",
+    "compiler": "Clang 19.1.7",
+    "toolArchiveSha256": "a16f52dee819797248e6c7d63b8b1e50a92119f45767ecd8e9633d1733b896e2",
+    "entry": "python tests/cross_build.py --cxx x86_64-w64-mingw32-clang++",
+    "format": "PE32+ x64",
+    "queue_probe": [
+      "d3d12.dll",
+      "dxgi.dll"
+    ],
+    "window_clear": [
+      "d3d12.dll",
+      "dxgi.dll",
+      "user32.dll"
+    ],
+    "executed": false,
+    "MSVC": "NOT_RUN"
+  }
+}

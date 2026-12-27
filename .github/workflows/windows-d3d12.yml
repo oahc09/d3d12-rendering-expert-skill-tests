@@ -1,0 +1,81 @@
+name: Windows D3D12 verification
+on:
+  push:
+    branches: ['dev/d3d12-v1-foundation']
+    paths:
+      - '.github/workflows/windows-d3d12.yml'
+      - 'runtime/**'
+      - 'tests/**'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Checkout public tests
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: tests-repo
+          persist-credentials: false
+      - name: Checkout paired public skill
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: oahc09/d3d12-rendering-expert-skill
+          ref: 73977bdf611029f7791d47341f32e02da3da58a3
+          path: skill
+          persist-credentials: false
+      - name: Record pairing and SDK prerequisites
+        shell: pwsh
+        run: |
+          git -C tests-repo rev-parse HEAD
+          if ((git -C skill rev-parse HEAD) -ne '73977bdf611029f7791d47341f32e02da3da58a3') { throw "Unpaired skill" }
+          "Skill 73977bdf611029f7791d47341f32e02da3da58a3; physical GPU, PIX and pixel validation: NOT_RUN"
+          Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\Include" -Directory | Select-Object -ExpandProperty Name
+          try { Get-WindowsCapability -Online -Name 'Tools.Graphics.DirectX*' -ErrorAction Stop | Select-Object Name,State } catch { "Graphics Tools status unavailable; diagnostic only" }
+      - name: Native MSVC configure
+        id: configure
+        working-directory: tests-repo
+        run: cmake --preset windows-x64
+      - name: Native MSVC build both executables
+        id: build
+        if: ${{ !cancelled() && steps.configure.outcome == 'success' }}
+        working-directory: tests-repo
+        run: cmake --build --preset windows-release
+      - name: WARP empty direct queue and bounded fence
+        id: queue
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: tests-repo
+        timeout-minutes: 2
+        run: |
+          $receipt = & .\out\build\windows-x64\Release\d3d12_queue_probe.exe --warp
+          $rc = $LASTEXITCODE
+          $receipt
+          if ($rc -ne 0 -or ($receipt -join ' ') -notmatch 'QUEUE_SMOKE_COMPLETED backend=WARP submissions=1 fence=1') { throw "No WARP queue success receipt: exit=$rc" }
+      - name: WARP window clear and 120 presents (no pixel measurement)
+        if: ${{ !cancelled() && steps.queue.outcome == 'success' }}
+        working-directory: tests-repo
+        timeout-minutes: 2
+        run: |
+          $receipt = & .\out\build\windows-x64\Release\d3d12_window_clear.exe --warp
+          $rc = $LASTEXITCODE
+          $receipt
+          if ($rc -ne 0 -or ($receipt -join ' ') -notmatch 'presented=120 backend=WARP pixelValidation=NOT_RUN') { throw "No 120-present receipt: exit=$rc" }
+      - name: SDK DXC HLSL and reflection
+        if: ${{ !cancelled() }}
+        working-directory: tests-repo
+        run: |
+          $root = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $dxc = Get-ChildItem "$root\*\x64\dxc.exe" -File | Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+          if (!$dxc) { throw "Windows SDK x64 dxc.exe unavailable" }
+          $dxc.FullName
+          python tests/compile_shaders.py --dxc "$($dxc.FullName)"
+          exit $LASTEXITCODE
+      - name: Public skill CLI acceptance
+        if: ${{ !cancelled() }}
+        working-directory: tests-repo
+        run: python tests/accept.py ../skill

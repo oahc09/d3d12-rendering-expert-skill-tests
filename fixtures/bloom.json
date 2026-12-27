@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "events": [
+    {
+      "id": "draw",
+      "queue": "direct",
+      "op": "access",
+      "resource": "hdr",
+      "mode": "write"
+    },
+    {
+      "id": "ds",
+      "queue": "direct",
+      "op": "signal",
+      "fence": "geometry",
+      "value": 1
+    },
+    {
+      "id": "cw",
+      "queue": "compute",
+      "op": "wait",
+      "fence": "geometry",
+      "value": 1
+    },
+    {
+      "id": "filter",
+      "queue": "compute",
+      "op": "access",
+      "resource": "hdr",
+      "mode": "read"
+    },
+    {
+      "id": "bloom",
+      "queue": "compute",
+      "op": "access",
+      "resource": "glow",
+      "mode": "write"
+    },
+    {
+      "id": "cs",
+      "queue": "compute",
+      "op": "signal",
+      "fence": "post",
+      "value": 1
+    },
+    {
+      "id": "dw",
+      "queue": "direct",
+      "op": "wait",
+      "fence": "post",
+      "value": 1
+    },
+    {
+      "id": "compose",
+      "queue": "direct",
+      "op": "access",
+      "resource": "glow",
+      "mode": "read"
+    }
+  ]
+}
